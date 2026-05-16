@@ -1,0 +1,11 @@
+# Virtuelle Umgebung ausschließen (viel zu groß für GitHub)
+venv/
+.venv/
+
+# Audio-Logs und temporäre Aufnahmen ausschließen
+audio_logs/
+
+# Python-Cache-Dateien ausschließen
+__pycache__/
+*.pyc
+
