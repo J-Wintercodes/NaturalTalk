@@ -9,37 +9,15 @@
         "hint": "Warte auf Analyse..."
     },
     {
-        "title": "2",
-        "belege": [
-            "b"
-        ],
+        "title": "Neue Folie",
+        "belege": [],
         "min_wpm": 100,
-        "max_wpm": 150,
-        "hint": "Warte auf Analyse..."
-    },
-    {
-        "title": "3",
-        "belege": [
-            "c"
-        ],
-        "min_wpm": 100,
-        "max_wpm": 150,
-        "hint": "Warte auf Analyse..."
-    },
-    {
-        "title": "4",
-        "belege": [
-            "d"
-        ],
-        "min_wpm": 100,
-        "max_wpm": 150,
+        "max_wpm": 200,
         "hint": "Warte auf Analyse..."
     },
     {
         "title": "Neue Folie",
-        "belege": [
-            ""
-        ],
+        "belege": [],
         "min_wpm": 100,
         "max_wpm": 150,
         "hint": "Warte auf Analyse..."

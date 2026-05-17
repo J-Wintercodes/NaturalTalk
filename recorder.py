@@ -1,42 +1,50 @@
 import sounddevice as sd
-from scipy.io.wavfile import write
 import numpy as np
-import threading
+import wave
 
 class AudioRecorder:
-    def __init__(self):
-        self.fs = 44100  # Samplerate
+    def __init__(self, sample_rate=16000):
+        self.sample_rate = sample_rate
         self.recording = []
-        self.is_recording = False
-        self.thread = None
-
-    def _record_loop(self):
-        # Startet den Stream
-        with sd.InputStream(samplerate=self.fs, channels=1, callback=self._callback):
-            while self.is_recording:
-                sd.sleep(100)
+        self.stream = None
 
     def _callback(self, indata, frames, time, status):
+        """Wird kontinuierlich vom Mikrofon aufgerufen"""
         if status:
-            print(status)
+            print(status, flush=True)
         self.recording.append(indata.copy())
 
     def start(self):
+        """Startet die Aufnahme im Hintergrund"""
         self.recording = []
-        self.is_recording = True
-        self.thread = threading.Thread(target=self._record_loop)
-        self.thread.start()
+        self.stream = sd.InputStream(
+            samplerate=self.sample_rate,
+            channels=1,
+            dtype='int16',
+            callback=self._callback
+        )
+        self.stream.start()
         print("Aufnahme gestartet...")
 
     def stop_and_save(self, filename):
-        self.is_recording = False
-        if self.thread:
-            self.thread.join()
-        
-        if self.recording:
-            # Kombiniert alle Schnipsel zu einer Datei
-            audio_data = np.concatenate(self.recording, axis=0)
-            write(filename, self.fs, audio_data)
-            print(f"Datei gespeichert: {filename}")
-            return filename
-        return None
+        """Stoppt die Aufnahme und speichert die WAV-Datei ohne scipy"""
+        if self.stream:
+            self.stream.stop()
+            self.stream.close()
+            self.stream = None
+            
+        if not self.recording:
+            return None
+
+        # Kombiniere alle aufgenommenen Chunks
+        audio_data = np.concatenate(self.recording, axis=0)
+
+        # Nutze Pythons eingebautes wave-Modul (braucht kein scipy!)
+        with wave.open(filename, 'wb') as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)  # 16-bit entspricht 2 Bytes
+            wf.setframerate(self.sample_rate)
+            wf.writeframes(audio_data.tobytes())
+
+        print(f"Datei gespeichert: {filename}")
+        return filename

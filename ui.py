@@ -1,92 +1,91 @@
-import tkinter as tk
-from tkinter import ttk
+
+import flet as ft
 
 class Basisanzeige:
     def __init__(self, logic):
         self.logic = logic
-        self.root = tk.Tk()
-        self.root.title("Natural Talk")
-        self.root.geometry("600x500")
-        
-        self.main_container = tk.Frame(self.root)
-        self.main_container.pack(fill="both", expand=True)
+        self.page = None
+        self.entries = []
+        self.on_next = None
+        self.on_prev = None
+        self.refresh_trigger = None
+
+    def main(self, page: ft.Page):
+        self.page = page
+        self.page.title = "Natural Talk - Setup"
+        self.page.window.width = 650
+        self.page.window.height = 700
+        self.page.theme_mode = ft.ThemeMode.DARK
         
         self.show_homescreen()
 
     def show_homescreen(self):
-        # Lösche alten Inhalt, um das Fenster neu zu zeichnen
-        for widget in self.main_container.winfo_children():
-            widget.destroy()
+        self.page.clean()
+        self.entries.clear()
 
-        tk.Label(self.main_container, text="Folien Bearbeiten", font=("Arial", 16, "bold")).pack(pady=10)
-        
-        # Scrollbereich für die Blöcke
-        canvas = tk.Canvas(self.main_container)
-        scrollbar = ttk.Scrollbar(self.main_container, orient="vertical", command=canvas.yview)
-        scroll_frame = tk.Frame(canvas)
+        # Überschrift
+        self.page.add(
+            ft.Text("Präsentation Bearbeiten", size=24, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER),
+            ft.Divider()
+        )
 
-        scroll_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
+        # Container für die Folien-Karten
+        slide_list_container = ft.ListView(expand=1, spacing=15, padding=10)
 
-        # Mausrad-Unterstützung für Windows
-        def _on_mousewheel(event):
-            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
-        canvas.bind_all("<MouseWheel>", _on_mousewheel)
-
-        self.entries = []
         for i, block in enumerate(self.logic.blocks):
-            frame = tk.LabelFrame(scroll_frame, text=f"Folie {i+1}", padx=10, pady=5)
-            frame.pack(fill="x", padx=20, pady=5)
+            t_entry = ft.TextField(label="Titel", value=block.get("title", ""), expand=True)
+            b_entry = ft.TextField(label="Belege (mit Komma trennen)", value=", ".join(block.get("belege", [])), expand=True)
+            min_entry = ft.TextField(label="Min WPM", value=str(block.get("min_wpm", 100)), width=100)
+            max_entry = ft.TextField(label="Max WPM", value=str(block.get("max_wpm", 150)), width=100)
 
-            # Reihe 0: Titel
-            tk.Label(frame, text="Titel:").grid(row=0, column=0, sticky="w")
-            t_entry = tk.Entry(frame, width=30)
-            t_entry.insert(0, block.get("title", ""))
-            t_entry.grid(row=0, column=1, padx=5, pady=2)
-            
-            # Reihe 1: Belege
-            tk.Label(frame, text="Belege:").grid(row=1, column=0, sticky="w")
-            b_entry = tk.Entry(frame, width=30)
-            b_entry.insert(0, ", ".join(block.get("belege", [])))
-            b_entry.grid(row=1, column=1, padx=5, pady=2)
-            
-            # NEU: Reihe 2 - Die WPM-Toleranzen nebeneinander platziert
-            wpm_frame = tk.Frame(frame)
-            wpm_frame.grid(row=2, column=1, sticky="w", pady=2)
-            
-            tk.Label(wpm_frame, text="Min WPM:").pack(side="left")
-            min_entry = tk.Entry(wpm_frame, width=5)
-            # Standardwert 100 einsetzen, wenn in Logik noch nichts existiert
-            min_entry.insert(0, str(block.get("min_wpm", 100)))
-            min_entry.pack(side="left", padx=5)
-            
-            tk.Label(wpm_frame, text="Max WPM:").pack(side="left", padx=(10, 0))
-            max_entry = tk.Entry(wpm_frame, width=5)
-            # Standardwert 150 einsetzen, wenn in Logik noch nichts existiert
-            max_entry.insert(0, str(block.get("max_wpm", 150)))
-            max_entry.pack(side="left", padx=5)
-            
-            # Löschen Button für diese spezifische Folie
-            del_btn = tk.Button(frame, text="X", bg="red", fg="white", 
-                                command=lambda idx=i: self.delete_slide_ui(idx))
-            del_btn.grid(row=0, column=2, rowspan=3, padx=10) # rowspan erhöht auf 3 wegen dem neuen Feld
-            
-            # NEU: Wir packen die beiden neuen Entry-Objekte mit in die Liste
             self.entries.append((t_entry, b_entry, min_entry, max_entry))
 
-        canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
+            slide_card = ft.Card(
+                content=ft.Container(
+                    content=ft.Column([
+                        ft.Row([
+                            ft.Text(f"Folie {i+1}", weight=ft.FontWeight.BOLD, size=16),
+                            ft.IconButton(
+                                icon=ft.Icons.DELETE_ROUNDED, 
+                                icon_color=ft.Colors.RED_ACCENT,
+                                on_click=lambda e, idx=i: self.delete_slide_ui(idx)
+                            )
+                        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                        t_entry,
+                        b_entry,
+                        ft.Row([min_entry, max_entry], spacing=10)
+                    ]),
+                    padding=15
+                )
+            )
+            slide_list_container.controls.append(slide_card)
 
-        # Aktions-Buttons ganz unten
-        btn_frame = tk.Frame(self.main_container)
-        btn_frame.pack(pady=10)
-        
-        tk.Button(btn_frame, text="+ Neue Folie", bg="orange", fg="black", font=("Arial", 10, "bold"),
-                  command=self.add_slide_ui).pack(side="left", padx=10)
-                  
-        tk.Button(btn_frame, text="Speichern & Starten →", bg="blue", fg="white", font=("Arial", 10, "bold"),
-                  command=self.start_presentation).pack(side="left", padx=10)
+        self.page.add(slide_list_container)
+
+        # HIER DIE NEUEN, STABILEN BUTTONS ALS CONTAINER:
+        btn_neue_folie = ft.Container(
+            content=ft.Row([ft.Icon(ft.Icons.ADD, color=ft.Colors.BLACK), ft.Text("+ Neue Folie", color=ft.Colors.BLACK, weight=ft.FontWeight.BOLD)], alignment=ft.MainAxisAlignment.CENTER),
+            bgcolor=ft.Colors.ORANGE,
+            padding=12,
+            border_radius=8,
+            on_click=lambda e: self.add_slide_ui(),
+            ink=True # Erzeugt einen schicken Klick-Effekt
+        )
+
+        btn_starten = ft.Container(
+            content=ft.Row([ft.Icon(ft.Icons.PLAY_ARROW_ROUNDED, color=ft.Colors.WHITE), ft.Text("Speichern & Starten →", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD)], alignment=ft.MainAxisAlignment.CENTER),
+            bgcolor=ft.Colors.BLUE,
+            padding=12,
+            border_radius=8,
+            on_click=lambda e: self.start_presentation(),
+            ink=True
+        )
+
+        self.page.add(
+            ft.Divider(),
+            ft.Row([btn_neue_folie, btn_starten], alignment=ft.MainAxisAlignment.CENTER, spacing=20)
+        )
+        self.page.update()
 
     def add_slide_ui(self):
         self.save_current_entries_to_logic()
@@ -100,90 +99,96 @@ class Basisanzeige:
 
     def save_current_entries_to_logic(self):
         new_data = []
-        # NEU: min_e und max_e beim Auslesen entpacken
         for t_e, b_e, min_e, max_e in self.entries:
-            # Falls jemand Buchstaben statt Zahlen eintippt, sichern wir uns ab:
             try:
-                min_val = int(min_e.get())
-                max_val = int(max_e.get())
+                min_val = int(min_e.value)
+                max_val = int(max_e.value)
             except ValueError:
-                min_val, max_val = 100, 150 # Fallback auf Standardwerte
+                min_val, max_val = 100, 150
 
             new_data.append({
-                "title": t_e.get(),
-                "belege": [x.strip() for x in b_e.get().split(",") if x.strip()],
-                "min_wpm": min_val, # NEU
-                "max_wpm": max_val, # NEU
+                "title": t_e.value,
+                "belege": [x.strip() for x in b_e.value.split(",") if x.strip()],
+                "min_wpm": min_val,
+                "max_wpm": max_val,
                 "hint": "Warte auf Analyse..."
             })
         self.logic.blocks = new_data
 
     def start_presentation(self):
-        new_data = []
-        # NEU: min_e und max_e beim Auslesen entpacken
-        for t_e, b_e, min_e, max_e in self.entries:
-            try:
-                min_val = int(min_e.get())
-                max_val = int(max_e.get())
-            except ValueError:
-                min_val, max_val = 100, 150
-
-            new_data.append({
-                "title": t_e.get(),
-                "belege": [x.strip() for x in b_e.get().split(",")],
-                "min_wpm": min_val, # NEU
-                "max_wpm": max_val, # NEU
-                "hint": "Warte auf Analyse..."
-            })
-        self.logic.save_data(new_data)
+        self.save_current_entries_to_logic()
+        self.logic.save_data(self.logic.blocks)
         self.setup_presentation_ui()
 
     def setup_presentation_ui(self):
-        for widget in self.main_container.winfo_children():
-            widget.destroy()
+        self.page.clean()
+        self.page.window.width = 500
+        self.page.window.height = 450
         
-        self.root.geometry("500x400")
+        self.current_label = ft.Text("", size=28, weight=ft.FontWeight.BOLD, text_align=ft.TextAlign.CENTER)
+        self.next_label = ft.Text("", size=18, color=ft.Colors.BLUE_GREY_200)
+        self.hint_label = ft.Text("-", size=18, color=ft.Colors.RED_ACCENT, weight=ft.FontWeight.W_500)
+
+        # Steuerungs-Buttons für den Live-Screen ebenfalls als Container
+        # Steuerungs-Buttons für den Live-Screen
+        # Steuerungs-Buttons für den Live-Screen
+        btn_zurueck = ft.Container(
+            content=ft.Text("ZURÜCK", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD),
+            bgcolor=ft.Colors.GREY_800,
+            padding=12,  # Setzt einfach 12px zu allen Seiten – absolut fehlerfrei!
+            border_radius=8,
+            on_click=lambda e: self.on_prev() if self.on_prev else None,
+            ink=True
+        )
+
+        btn_weiter = ft.Container(
+            content=ft.Text("WEITER", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD),
+            bgcolor=ft.Colors.GREEN,
+            padding=15,  # Setzt 15px zu allen Seiten
+            border_radius=8,
+            on_click=lambda e: self.on_next() if self.on_next else None,
+            ink=True
+        )
+
+        self.page.add(
+            ft.Container(
+                content=ft.Column([
+                    ft.Text("AKTUELL", size=12, weight=ft.FontWeight.W_300, color=ft.Colors.BLUE_200),
+                    self.current_label,
+                    ft.Divider(height=20, color=ft.Colors.TRANSPARENT),
+                    ft.Text("Nächster Punkt", size=12, weight=ft.FontWeight.W_300),
+                    self.next_label,
+                    ft.Divider(height=20, color=ft.Colors.TRANSPARENT),
+                    ft.Text("Hinweis (Live)", size=12, weight=ft.FontWeight.W_300),
+                    self.hint_label,
+                    ft.Divider(height=30, color=ft.Colors.TRANSPARENT),
+                    
+                    ft.Row([btn_zurueck, btn_weiter], alignment=ft.MainAxisAlignment.CENTER, spacing=20)
+                ], alignment=ft.MainAxisAlignment.CENTER, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                padding=20,
+                alignment="center"
+            )
+        )
         
-        tk.Label(self.main_container, text="AKTUELL", font=("Arial", 14, "bold")).pack(pady=5)
-        self.current_label = tk.Label(self.main_container, text="", font=("Arial", 20))
-        self.current_label.pack(pady=10)
-
-        tk.Label(self.main_container, text="Nächster Punkt", font=("Arial", 12, "bold")).pack()
-        self.next_label = tk.Label(self.main_container, text="", font=("Arial", 16))
-        self.next_label.pack(pady=5)
-
-        tk.Label(self.main_container, text="Hinweis (Live)", font=("Arial", 12, "bold")).pack()
-        self.hint_label = tk.Label(self.main_container, text="-", font=("Arial", 16), fg="red")
-        self.hint_label.pack(pady=10)
-
-        self.next_button = tk.Button(self.main_container, text="WEITER", bg="green", fg="white", height=2, width=15)
-        self.next_button.pack(pady=20)
+        def on_keyboard(e: ft.KeyboardEvent):
+            
+            if e.key == " " and self.on_next:
+                self.on_next()
+        self.page.on_keyboard_event = on_keyboard
         
-        self.prev_button = tk.Button(self.main_container, text="zurück", bg="grey", fg="white")
-        self.prev_button.pack()
-
-        if hasattr(self, 'on_next'): self.set_next_callback(self.on_next)
-        if hasattr(self, 'on_prev'): self.set_prev_callback(self.on_prev)
-        self.refresh_trigger()
+        self.page.update()
+        if self.refresh_trigger:
+            self.refresh_trigger()
 
     def update_ui(self, current, next_text, hint):
-        self.current_label.config(text=current)
-        self.next_label.config(text=next_text)
-        self.hint_label.config(text=hint)
+        if hasattr(self, 'current_label') and self.page:
+            self.current_label.value = current
+            self.next_label.value = next_text
+            self.hint_label.value = hint
+            self.page.update()
 
     def set_next_callback(self, callback):
         self.on_next = callback
-        if hasattr(self, 'next_button'):
-            self.next_button.config(command=callback)
-            self.root.bind("<space>", lambda e: callback())
 
     def set_prev_callback(self, callback):
         self.on_prev = callback
-        if hasattr(self, 'prev_button'):
-            self.prev_button.config(command=callback)
-
-    def run(self):
-        self.root.mainloop()
-
-    def refresh_trigger(self):
-        pass
