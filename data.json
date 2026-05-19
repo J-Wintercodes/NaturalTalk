@@ -9,10 +9,45 @@
         "hint": "Warte auf Analyse..."
     },
     {
-        "title": "Neue Folie",
+        "title": "2",
         "belege": [],
         "min_wpm": 100,
         "max_wpm": 200,
+        "hint": "Warte auf Analyse..."
+    },
+    {
+        "title": "3",
+        "belege": [],
+        "min_wpm": 100,
+        "max_wpm": 150,
+        "hint": "Warte auf Analyse..."
+    },
+    {
+        "title": "4",
+        "belege": [],
+        "min_wpm": 100,
+        "max_wpm": 150,
+        "hint": "Warte auf Analyse..."
+    },
+    {
+        "title": "Neue Folie",
+        "belege": [],
+        "min_wpm": 100,
+        "max_wpm": 150,
+        "hint": "Warte auf Analyse..."
+    },
+    {
+        "title": "Neue Folie",
+        "belege": [],
+        "min_wpm": 100,
+        "max_wpm": 150,
+        "hint": "Warte auf Analyse..."
+    },
+    {
+        "title": "Neue Folie",
+        "belege": [],
+        "min_wpm": 100,
+        "max_wpm": 150,
         "hint": "Warte auf Analyse..."
     },
     {
